@@ -1,4 +1,13 @@
-.gitignore
-    venv/
-    **/__pycache__/
-    **/*.__pyc
+# Entorno virtual
+venv/
+
+# Archivos compilados de Python
+__pycache__/
+*.pyc
+
+# Variables de entorno
+.env
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
