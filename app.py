@@ -26,67 +26,49 @@ class Estudiante(db.Model):
     ap_materno = db.Column(db.String)
     semestre = db.Column(db.Integer)
 
-    def to_dict(self):
-        return{
-            'no_control': self.no_control,
-            'nombre': self.nombre,
-            'ap_paterno': self.ap_paterno,
-            'ap_materno': self.ap_materno,
-            'semestre': self.semestre,
-        }
-
-
-#Ruta raiz
-@app.route('/estudiantes')
-def index():
-    #Trae todos los estudiantes
+#endpoint para obtener todos los estudiantes
+@app.route('/estudiantes', methods=['GET'])
+def get_estudiantes():
     estudiantes = Estudiante.query.all()
-    #return estudiantes
-    return render_template('index.html', estudiantes = estudiantes)
-
-#Ruta /alumnos crear un nuevo alumno
-@app.route('/estudiantes/new', methods=['GET','POST'])
-def create_estudiante():
-    if request.method == 'POST':
-        #Agregar Estudiante
-        no_control = request.form['no_control']
-        nombre = request.form['nombre']
-        ap_paterno = request.form['ap_paterno']
-        ap_materno = request.form['ap_materno']
-        semestre = request.form['semestre']
-
-        nvo_estudiante = Estudiante(no_control=no_control, nombre=nombre, ap_paterno=ap_paterno, ap_materno= ap_materno, semestre= semestre)
-
-        db.session.add(nvo_estudiante)
-        db.session.commit()
-
-        return redirect(url_for('index'))
+    lista_estudiantes = []
+    for estudiante in estudiantes:
+        lista_estudiantes.append({
+            'no_control ': estudiante.no_control,
+            'nombre ': estudiante.nombre,
+            'ap_paterno ': estudiante.ap_paterno,
+            'ap_materno ': estudiante.ap_materno,
+            'semestre ': estudiante.semestre
+        })
+    return jsonify(lista_estudiantes)
     
-    #Aqui sigue si es GET
-    return render_template('create_estudiante.html')
-
-#Actualizar estudiante
-@app.route('/estudiantes/update/<string:no_control>', methods=['GET','POST'])
-def update_estudiante(no_control):
+#endpoint para obtener un alumno por el no_control
+@app.route('/estudiantes/<no_control>', methods=['GET'])
+def get_estudiante(no_control):
     estudiante = Estudiante.query.get(no_control)
-    if request.method == 'POST':
-        estudiante.nombre = request.form['nombre']
-        estudiante.ap_paterno = request.form['ap_paterno']
-        estudiante.ap_materno = request.form['ap_materno']
-        estudiante.semestre = request.form['semestre']
-        db.session.commit()
-        return redirect(url_for('index'))
-    return render_template('update_estudiante.html', estudiante=estudiante)
+    if estudiante is None:
+        return jsonify ({'msg':'Estudiante no encontrado'})
+    return jsonify({
+        'no_control': estudiante.no_control,
+        'nombre': estudiante.nombre,
+        'ap_paterno': estudiante.ap_paterno,
+        'ap_materno': estudiante.ap_materno,
+        'semestre': estudiante.semestre,
+    })
 
-#Eliminar estudiante
-@app.route('/estudiantes/delete/<string:no_control>')
-def delete_estudiante(no_control):
-    estudiante = Estudiante.query.get(no_control)
-    if estudiante:
-        db.session.delete(estudiante)
-        db.session.commit()
-    return redirect(url_for('index'))
-
+#endpoint para agregar un nuevo estudiante
+@app.route('/estudiantes', methods=['POST'])
+def insert_estudiante():
+    data = request.get_json()
+    nuevo_estudiante = Estudiante(
+        no_control = data['no_control'],
+        nombre = data['nombre'],
+        ap_paterno = data['ap_paterno'],
+        ap_materno = data['ap_materno'],
+        semestre = data['semestre'],
+    )
+    db.session.add(nuevo_estudiante)
+    db.session.commit()
+    return jsonify ({'msg':'Estudiante agregado correctamente'})
 
 if __name__ == '__main__':
     app.run(debug=True)
